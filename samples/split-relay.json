@@ -1,0 +1,15 @@
+{
+  "stations": ["S", "L", "R", "J", "T"],
+  "preview": {
+    "category": "props",
+    "split": {"start": "S", "left": ["L"], "right": ["R"], "join": "J"},
+    "terminal": "T"
+  },
+  "publish_as": {"route": "scenery-line", "version": "split-1"},
+  "open_round": {
+    "round": "split-rehearsal",
+    "program": "paper-lantern-1",
+    "routes": [{"route": "scenery-line", "version": "split-1"}]
+  },
+  "issue": {"round": "split-rehearsal", "cue": "move-crate", "route": "scenery-line"}
+}
