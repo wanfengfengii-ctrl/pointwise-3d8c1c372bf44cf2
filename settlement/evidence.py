@@ -46,3 +46,15 @@ def match_receipt(key, envelope, receipt, position, previous_id):
         and receipt.position == position
         and receipt.previous_id == previous_id
     )
+
+
+def match_join_receipt(key, envelope, receipt, position, left_tail, right_tail):
+    expected_previous_ids = {
+        'left': left_tail.receipt_id,
+        'right': right_tail.receipt_id,
+    }
+    return (
+        match_receipt(key, envelope, receipt, position, None)
+        and receipt.previous_id is None
+        and receipt.previous_ids == expected_previous_ids
+    )

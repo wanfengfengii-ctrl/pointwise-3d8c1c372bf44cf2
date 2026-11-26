@@ -11,12 +11,15 @@ class RoutePreview:
     stops: tuple[tuple[int, str], ...]
 
     def as_record(self):
-        return {
+        record = {
             'category': self.draft.category,
             'terminal': self.draft.terminal,
             'stations': list(self.draft.stations),
             'stops': [{'position': position, 'station': station} for position, station in self.stops],
         }
+        if self.draft.split is not None:
+            record['split'] = self.draft.split.as_record()
+        return record
 
 
 def build_route_preview(draft, registry):

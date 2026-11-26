@@ -14,6 +14,11 @@ class RouteProblem:
 
 def check_eligibility(draft: RouteDraft, registry: StationRegistry):
     problems = []
+    if draft.split is not None:
+        if not draft.split.left:
+            problems.append(RouteProblem('empty_branch', None, None))
+        if not draft.split.right:
+            problems.append(RouteProblem('empty_branch', None, None))
     if not draft.stations:
         return [RouteProblem('empty_route', None, None)]
     seen = set()

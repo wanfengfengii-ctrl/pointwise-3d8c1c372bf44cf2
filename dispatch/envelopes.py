@@ -1,6 +1,7 @@
 from dataclasses import asdict, dataclass
+from typing import Optional
 
-from relay_core import ApiError, authentic, require_id, seal
+from relay_core import ApiError, authentic, require_id, require_list, seal
 
 
 @dataclass(frozen=True)
@@ -16,6 +17,7 @@ class IssueEnvelope:
     stations: tuple[str, ...]
     sequence: int
     proof: str
+    split: Optional[dict] = None
 
 
 def build_envelope(key, round_id, program_revision, cue, route, sequence):
@@ -31,12 +33,16 @@ def build_envelope(key, round_id, program_revision, cue, route, sequence):
         'stations': route['stations'],
         'sequence': sequence,
     }
+    if route.get('split') is not None:
+        fields['split'] = route['split']
     return decode_envelope(seal(key, 'issue', fields))
 
 
 def encode_envelope(envelope):
     record = asdict(envelope)
     record['stations'] = list(envelope.stations)
+    if record.get('split') is None:
+        record.pop('split', None)
     return record
 
 
@@ -54,6 +60,20 @@ def decode_envelope(record):
                 or not isinstance(envelope.body, str) or not envelope.body.strip()
                 or not isinstance(envelope.proof, str)):
             raise ValueError('invalid issue fields')
+        split = envelope.split
+        if split is not None:
+            if not isinstance(split, dict):
+                raise ValueError('invalid split')
+            start = require_id(split.get('start'), 'start')
+            join = require_id(split.get('join'), 'join')
+            left = tuple(require_id(value, 'station')
+                         for value in require_list(split.get('left'), 'left'))
+            right = tuple(require_id(value, 'station')
+                          for value in require_list(split.get('right'), 'right'))
+            if not left or not right:
+                raise ValueError('empty split branch')
+            if stations != (start, *left, *right, join, stations[-1]):
+                raise ValueError('split station order mismatch')
         return IssueEnvelope(**{**record, 'stations': stations})
     except (ApiError, TypeError, ValueError) as exc:
         raise ApiError(409, 'invalid_issue') from exc

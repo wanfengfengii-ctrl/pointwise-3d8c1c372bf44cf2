@@ -16,9 +16,10 @@ class StationReceipt:
     sequence: int
     previous_id: Optional[str]
     proof: str
+    previous_ids: Optional[dict] = None
 
 
-def make_receipt(key, envelope, stop, sequence, previous_id):
+def make_receipt(key, envelope, stop, sequence, previous_id, previous_ids=None):
     fields = {
         'receipt_id': f'{stop.station}:{sequence}',
         'issue_id': envelope.issue_id,
@@ -30,11 +31,16 @@ def make_receipt(key, envelope, stop, sequence, previous_id):
         'sequence': sequence,
         'previous_id': previous_id,
     }
+    if previous_ids is not None:
+        fields['previous_ids'] = previous_ids
     return decode_receipt(seal(key, 'receipt', fields))
 
 
 def encode_receipt(receipt):
-    return asdict(receipt)
+    record = asdict(receipt)
+    if record.get('previous_ids') is None:
+        record.pop('previous_ids', None)
+    return record
 
 
 def decode_receipt(record):
@@ -47,6 +53,10 @@ def decode_receipt(record):
                 or receipt.receipt_id != f'{receipt.station}:{receipt.sequence}'
                 or not isinstance(receipt.issue_id, str)
                 or (receipt.previous_id is not None and not isinstance(receipt.previous_id, str))
+                or (receipt.previous_ids is not None and (
+                    not isinstance(receipt.previous_ids, dict)
+                    or set(receipt.previous_ids) != {'left', 'right'}
+                    or not all(isinstance(value, str) and value for value in receipt.previous_ids.values())))
                 or not isinstance(receipt.proof, str)):
             raise ValueError('invalid receipt fields')
         return receipt

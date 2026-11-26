@@ -61,8 +61,8 @@ def require_fixed_stop(view: StationRoundView, envelope: IssueEnvelope):
     for route in view.routes_here():
         if route['route'] == envelope.route:
             order = tuple(route['stations'])
-            if (route['version'], route['category'], order) != (
-                    envelope.version, envelope.category, envelope.stations):
+            if (route['version'], route['category'], order, route.get('split')) != (
+                    envelope.version, envelope.category, envelope.stations, envelope.split):
                 raise ApiError(409, 'issue_route_mismatch')
             return FixedStop(view.station, order.index(view.station) + 1, order)
     raise ApiError(409, 'wrong_station', station=view.station)

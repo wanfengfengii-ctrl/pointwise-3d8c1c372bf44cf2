@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Optional
 
+from routes.topology import onward_station, start_destinations
 from stations.receipt_proofs import StationReceipt, encode_receipt
 
 
@@ -21,3 +22,11 @@ def next_station(stop):
 
 def build_onward_result(stored):
     return OnwardResult(stored.receipt, stored.next_station)
+
+
+def build_receive_response(envelope, receipt):
+    encoded = encode_receipt(receipt)
+    destinations = start_destinations(envelope)
+    if destinations is not None and receipt.station == envelope.split['start']:
+        return {'receipt': encoded, 'next_stations': destinations}
+    return {'receipt': encoded, 'next_station': onward_station(envelope, receipt.station)}
